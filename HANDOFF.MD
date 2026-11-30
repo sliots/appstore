@@ -101,10 +101,13 @@
 - 同步器现在支持 `--dry-run`，只读取页面和 HEAD 元数据，不下载 IPA、不写元数据、不上传 R2。
 - 同步工作流新增 `R2_PUBLIC_BASE_URL` 变量，默认当前公开 R2 域名；已有版本判断会做 R2 对象 HEAD，避免文件被删除后仍误报最新。
 - Twoyi 接入提交推送后，Actions 会自动下载并上传 R2、写入 `data/apps.json`，再触发 Pages。不要在本机代传该 IPA。
-- 自动同步器的真实 dry-run 已识别知乎 `0.10.1`、Jasmine `1.7.26` 和 Twoyi `1.2.6`；这些版本尚未写入仓库或 R2，等待正常 Actions 处理。
+- 自动同步器的真实 dry-run 曾识别知乎 `0.10.1`、Jasmine `1.7.26` 和 Twoyi `1.2.6`；随后正常 Actions 已分别处理并发布，不要再按“等待首次同步”排查。
+- GitHub Actions Secrets 现同时包含 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`。四个名称都已通过 GitHub API 只读核对。
+- 手动运行 `46380196398` 已完整成功：大文件分片上传 R2、提交 `data/apps.json`、Pages 发布和线上版本验证全部通过。同步提交为 `887d330`，Twoyi `1.2.6` 已加入。
+- Twoyi R2 对象 `apps/twoyi/1.2.6/twoyi_1.2.6_940.ipa` 的公开 HEAD 返回 `200`，`Content-Length` 为 `612990792`；线上源 `https://signall-app-source.pages.dev/appstore` 已验证包含版本 `1.2.6`，共 8 条应用版本记录。
 
 ## 下一步
 
-- 创建仅含 R2 写权限的 Cloudflare API Token，并写入 GitHub Secrets。
 - 建议添加 `PUBLIC_BASE_URL` 和 `R2_BUCKET` Repository Variables；即使缺少 `PUBLIC_BASE_URL`，工作流现在也会验证默认 Pages 地址。
-- 手动运行 `Sync upstream release`，确认当前 `v0.9.9` 返回无更新。
+- 在手机全能签中刷新软件源并在下载页确认 Twoyi 已显示；若仍显示旧列表，下拉刷新或重启客户端以排除客户端自身缓存。
+- 后续定期查看 `Sync upstream release` 的每日运行结果；大文件上传依赖四个 Secrets，任一缺失都会在 R2 上传步骤明确失败。
