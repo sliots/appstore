@@ -104,7 +104,8 @@
 - 自动同步器的真实 dry-run 曾识别知乎 `0.10.1`、Jasmine `1.7.26` 和 Twoyi `1.2.6`；随后正常 Actions 已分别处理并发布，不要再按“等待首次同步”排查。
 - GitHub Actions Secrets 现同时包含 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`。四个名称都已通过 GitHub API 只读核对。
 - 手动运行 `46380196398` 已完整成功：大文件分片上传 R2、提交 `data/apps.json`、Pages 发布和线上版本验证全部通过。同步提交为 `887d330`，Twoyi `1.2.6` 已加入。
-- Twoyi R2 对象 `apps/twoyi/1.2.6/twoyi_1.2.6_940.ipa` 的公开 HEAD 返回 `200`，`Content-Length` 为 `612990792`；线上源 `https://signall-app-source.pages.dev/appstore` 已验证包含版本 `1.2.6`，共 8 条应用版本记录。
+- Twoyi R2 对象 `apps/twoyi/1.2.6/twoyi_1.2.6_940.ipa` 的公开 HEAD 返回 `200`，`Content-Length` 为 `612990792`；线上源 `https://signall-app-source.pages.dev/appstore` 已验证包含版本 `1.2.6`。
+- 曾经构建器把 `data/apps.json` 的每条历史版本都展开成独立的全能签记录，导致同一个知乎在客户端出现 4 张卡片。现在 `versions[0]` 是唯一发布版本，历史记录和 R2 文件仍保留用于回滚；不要改回逐版本展开。
 
 ## 下一步
 

@@ -70,8 +70,13 @@ export function createSourcePayload(
   publicBaseUrl: string,
   r2PublicBaseUrl: string,
 ): SignAllSource {
-  const apps = metadata.apps.flatMap((app) =>
-    app.versions.map((entry) => ({
+  const apps = metadata.apps.map((app) => {
+    const entry = app.versions[0];
+    if (!entry) {
+      throw new Error(`App '${app.id}' has no versions`);
+    }
+
+    return {
       name: app.name,
       type: protocolType(app.type),
       version: entry.version,
@@ -83,8 +88,8 @@ export function createSourcePayload(
       iconURL: joinPublicUrl(publicBaseUrl, app.icon),
       tintColor: app.tintColor.toUpperCase(),
       size: String(entry.file.size),
-    })),
-  );
+    };
+  });
 
   const source = {
     name: metadata.source.name,
@@ -166,7 +171,7 @@ async function runCli(): Promise<void> {
   });
 
   console.log(
-    `Built ${payload.apps.length} app version(s) for ${payload.sourceURL}`,
+    `Built ${payload.apps.length} app(s) for ${payload.sourceURL}`,
   );
 }
 

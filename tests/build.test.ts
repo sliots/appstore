@@ -39,23 +39,45 @@ describe("SignAll source generation", () => {
       "https://source.example.com/icons/source.png",
     );
     expect(payload.apps.length).toBeGreaterThanOrEqual(1);
-    const zhihu = payload.apps.find(
-      (app) => app.name === "知乎--" && app.version === "0.9.9",
-    );
+    const zhihu = payload.apps.find((app) => app.name === "知乎--");
     expect(zhihu).toBeDefined();
     expect(zhihu).toMatchObject({
       name: "知乎--",
       type: "1",
-      version: "0.9.9",
+      version: "0.10.1",
       lock: "0",
       isLanZouCloud: "0",
       iconURL: "https://source.example.com/icons/zhihu-minus-minus.png",
       tintColor: "1D9BF0",
-      size: "14830602",
+      size: "14916202",
     });
     expect(zhihu?.downloadURL).toBe(
-      "https://ipa.example.com/apps/zhihu-minus-minus/0.9.9/zhihu-minus-minus-v0.9.9-unsigned.ipa",
+      "https://ipa.example.com/apps/zhihu-minus-minus/0.10.1/zhihu-minus-minus-v0.10.1-unsigned.ipa",
     );
+  });
+
+  it("publishes only each app's newest stored version", async () => {
+    const metadata = await loadMetadata();
+    const payload = createSourcePayload(
+      metadata,
+      "https://source.example.com",
+      "https://ipa.example.com",
+    );
+    const zhihu = metadata.apps.find((app) => app.id === "zhihu-minus-minus");
+    if (!zhihu) {
+      throw new Error("Zhihu fixture is missing");
+    }
+
+    expect(zhihu.versions.map((entry) => entry.version)).toEqual([
+      "0.10.1",
+      "0.10.0",
+      "0.9.10",
+      "0.9.9",
+    ]);
+    expect(
+      payload.apps.filter((app) => app.name === "知乎--").map((app) => app.version),
+    ).toEqual(["0.10.1"]);
+    expect(payload.apps).toHaveLength(metadata.apps.length);
   });
 
   it("writes an extensionless appstore endpoint and a worker", async () => {
@@ -108,11 +130,9 @@ describe("SignAll source generation", () => {
       "https://ipa.example.com",
     );
 
-    expect(
-      payload.apps.find(
-        (app) => app.name === "知乎--" && app.version === "0.9.9",
-      ),
-    ).toBeDefined();
+    expect(payload.apps.find((app) => app.name === "知乎--")?.version).toBe(
+      "0.10.1",
+    );
     expect(
       payload.apps.find(
         (app) => app.name === "JHenTai" && app.version === "8.0.18",
