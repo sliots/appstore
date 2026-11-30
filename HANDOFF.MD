@@ -55,6 +55,8 @@
 ## 已知坑
 
 - Windows PowerShell 不要混用 Bash here-doc 或 Bash 变量语法。
+- PowerShell 7 调用 `apply_patch.bat` 时会把多行补丁参数破坏；需要使用实际 `codex.exe --codex-run-as-apply-patch` 入口并将补丁作为 PowerShell 单引号 here-string 传入。
+- PowerShell 的 `npm run ... --` 参数分隔与 Bash 不同；实际传递 CLI 选项时使用 `npm run <script> -- -- <options>`，并把路径先存入变量。
 - 从 GitHub Release 下载示例 IPA 时直连可能超时；本机代理 `http://127.0.0.1:7890` 可正常完成下载。
 - 示例 IPA 已完整下载核对：`14830602` 字节，SHA-256 为 `adc704a5dbe41e80c3a11946d79cef9c16a9bfaee01834beeebe21a1672b32ae`。
 - 官方 `Content-Type` 不规范，是历史实现，不应复制其错误响应头。
@@ -91,6 +93,13 @@
 - GitHub Actions 的“部署后验证”曾因未配置 `PUBLIC_BASE_URL` Variable 而被跳过，掩盖了 Pages 构建失败；现在 workflow 默认回退到 `https://signall-app-source.pages.dev` 并始终执行版本验证。
 - `/appstore` 响应已改为 `Cache-Control: no-store`，避免更新后手机端继续缓存旧 JSON。若客户端自身仍缓存，手动下拉刷新或重启客户端即可。
 - 线上源当前验证包含知乎 0.9.10、JHenTai 8.0.18、PPSSPP 1.20.4、GateNest 1.9.0、Jasmine 1.7.22，共 6 条版本记录。
+- 已加入 `https://twoyi.app/ios/` 官方直链跟踪器（app id `twoyi`）。Twoyi 的 iOS IPA 不走 GitHub Release；同步器从官网页面解析 `twoyi_<version>_<build>.ipa`，版本时间取 IPA 的 `Last-Modified`，版本说明使用官网英文简介。
+- Twoyi 当前官网版本为 `1.2.6`（build `940`），IPA 为 `612990792` 字节，修改时间 `2026-11-25T14:30:11Z`。`https://dl.twoyi.ai` 在 Windows Schannel 直连时可能返回 TLS `ProtocolVersion/ILLEGAL_MESSAGE`，但 Node fetch 和 HTTP 入口可用；直链同步器因此从官网 HTTPS 页面解析后改用同主机 HTTP 下载。
+- Twoyi 官方图标已保存为 `public/icons/twoyi.png`（192x192 PNG），官网和 `twoyi/twoyi` 仓库声明 MPL-2.0。
+- 同步器现在支持 `--dry-run`，只读取页面和 HEAD 元数据，不下载 IPA、不写元数据、不上传 R2。
+- 同步工作流新增 `R2_PUBLIC_BASE_URL` 变量，默认当前公开 R2 域名；已有版本判断会做 R2 对象 HEAD，避免文件被删除后仍误报最新。
+- Twoyi 接入提交推送后，Actions 会自动下载并上传 R2、写入 `data/apps.json`，再触发 Pages。不要在本机代传该 IPA。
+- 自动同步器的真实 dry-run 已识别知乎 `0.10.1`、Jasmine `1.7.26` 和 Twoyi `1.2.6`；这些版本尚未写入仓库或 R2，等待正常 Actions 处理。
 
 ## 下一步
 

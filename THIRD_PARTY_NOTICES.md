@@ -40,3 +40,11 @@ All uploaded IPAs must be legally redistributable by the operator. Signing an IP
 - License: MIT License
 
 `public/icons/jasmine.png` is sourced from the Jasmine iOS AppIcon asset. The IPA itself is not committed to this repository.
+
+## Twoyi
+
+- Project: https://github.com/twoyi/twoyi
+- Official website: https://twoyi.app/
+- License: Mozilla Public License 2.0
+
+`public/icons/twoyi.png` is sourced from the official Twoyi website icon. The iOS IPA is distributed from the official website and is not committed to this repository.

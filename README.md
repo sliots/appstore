@@ -8,7 +8,7 @@
 
 - `data/source.json`：源名称、稳定标识、公告和源图标。
 - `data/apps.json`：应用、版本、R2 对象键、文件大小和 SHA-256。
-- `data/upstreams.json`：自动跟踪的 GitHub 仓库与应用 ID 映射。
+- `data/upstreams.json`：自动跟踪的 GitHub Release 或官方直链页面与应用 ID 映射。
 - `src/schema.ts`：Zod Schema 和跨文件约束。
 - `dist/appstore` / `dist/appstore.json`：构建出的静态源 JSON。
 - `public/_worker.js`：约 70 行的 Pages 兼容层，让 `/appstore` 同时接受 GET、POST 和 HEAD。
@@ -125,9 +125,9 @@ npm run ipa:upload -- --file $ipa --key $key --bucket signall-ipa
 
 当前示例 IPA 是未签名包，需要导入全能签后由用户自己的证书签名。示例图标和描述来自上述上游项目，许可信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-## 自动跟踪上游 Release
+## 自动跟踪上游发布
 
-[sync-upstream-release.yml](.github/workflows/sync-upstream-release.yml) 每天检查一次 [data/upstreams.json](data/upstreams.json) 中所有仓库的最新正式 Release，计划时间为 `Asia/Shanghai` 约 09:17。修改跟踪配置、同步器相关代码或手动运行时也会立即检查。
+[sync-upstream-release.yml](.github/workflows/sync-upstream-release.yml) 每天检查一次 [data/upstreams.json](data/upstreams.json) 中所有上游，计划时间为 `Asia/Shanghai` 约 09:17。修改跟踪配置、同步器相关代码或手动运行时也会立即检查。
 
 当前跟踪：
 
@@ -136,19 +136,24 @@ npm run ipa:upload -- --file $ipa --key $key --bucket signall-ipa
 - `hrydgard/ppsspp` → app id `ppsspp`
 - `MinusJoe/GateNest` → app id `gatenest`
 - `ComicSparks/jasmine` → app id `jasmine`
+- `twoyi.app/ios/` 官方 IPA 直链 → app id `twoyi`
 
 处理流程：
 
-1. 调用 GitHub Releases API 获取最新正式版，不接受 draft 或 prerelease。
-2. 优先选择文件名包含 `unsigned` 的 `.ipa`，否则使用第一个 `.ipa`。
-3. 根据 tag 生成版本号，例如 `v0.9.10` 转为 `0.9.10`。
-4. 下载 IPA，并与 GitHub 提供的 SHA-256 digest 和文件大小交叉校验。
+1. GitHub 项目调用 Releases API 获取最新正式版，不接受 draft 或 prerelease；直链项目读取配置的官方页面。
+2. GitHub Release 优先选择文件名包含 `unsigned` 的 `.ipa`，否则使用第一个 `.ipa`。直链项目按 `upstreams.json` 中的 URL、文件名、版本和 build 规则解析。
+3. GitHub Release 根据 tag 生成版本号，例如 `v0.9.10` 转为 `0.9.10`；直链项目从 IPA 文件名生成版本号，并使用 IPA 的 `Last-Modified` 作为版本时间。
+4. 下载 IPA。GitHub 资产与 SHA-256 digest 和文件大小交叉校验；直链资产校验 `Content-Length` 和实际下载大小。直链模式使用 HTTP 入口，避免部分客户端在下载大文件时的新 TLS 握手失败，然后由 Actions 上传 R2。
 5. 上传到 R2 的 `apps/zhihu-minus-minus/<version>/<file>.ipa`。
 6. 更新 `data/apps.json`，新版本放在历史版本前面。
 7. 提交并推送到 `main`，由 Cloudflare Pages Git 集成自动发布。
 8. 等待并验证线上源确实包含新版本。
 
-版本已经存在且文件大小、SHA-256 均一致时，工作流不会下载 IPA，也不会产生提交。
+版本已经存在、GitHub 资产大小和 SHA-256 均一致，且配置了 `R2_PUBLIC_BASE_URL` 时能确认公开对象仍可访问，工作流不会下载 IPA，也不会产生提交。直链源会按公开对象 URL 做同样的存在检查。
+
+Twoyi 不通过 GitHub Release 分发 iOS IPA。官网当前在 `https://twoyi.app/ios/` 直接指向 R2 上的 `twoyi_<version>_<build>.ipa`，因此配置中把该页面作为直链发布源。官网没有公开逐版本更新日志，直链发布使用官网英文简介作为版本说明，并从 IPA 文件的 `Last-Modified` 获取版本时间。
+
+直链页面结构变化会显式失败，不会静默保留一个看似正常的旧版本。同步器也会在“已是最新”的快速判断中检查公开 R2 对象是否存在，避免软件源保留失效下载地址。
 
 上游首次出现、但 `data/apps.json` 中尚无对应应用时，`upstreams.json` 必须提供 `createApp` 基础配置。Actions 会先下载并上传 IPA，再把新应用和首个版本写入 `data/apps.json`。因此不要手工预置一个指向尚未上传 R2 文件的版本。
 
@@ -162,6 +167,7 @@ npm run ipa:upload -- --file $ipa --key $key --bucket signall-ipa
 可选的 Repository Variables：
 
 - `R2_BUCKET`：R2 bucket 名称，未设置时默认 `signall-ipa`。
+- `R2_PUBLIC_BASE_URL`：R2 公开访问 origin，例如 `https://pub-xxxxxxxx.r2.dev`。同步工作流用它检查已有对象是否仍可访问；默认使用本项目当前 R2 公开域名，迁移 bucket 时应显式覆盖。
 - `PUBLIC_BASE_URL`：线上源 origin，例如 `https://signall-app-source.pages.dev`。未设置时工作流默认验证当前项目地址；仍建议显式设置，避免以后切换域名时检查错误目标。
 
 Cloudflare Token 只保存在 GitHub Secrets，不写入仓库、构建产物或日志。若仓库或组织限制了 `GITHUB_TOKEN` 的写权限，需要在 `Settings` → `Actions` → `General` 中允许工作流写入仓库内容。

@@ -47,6 +47,22 @@
         "type": 1,
         "tintColor": "2C2C2C"
       }
+    },
+    {
+      "repository": "sliots/twoyi-ios-direct",
+      "appId": "twoyi",
+      "createApp": {
+        "name": "Twoyi",
+        "bundleIdentifier": "app.twoyi",
+        "icon": "icons/twoyi.png",
+        "type": 4,
+        "tintColor": "FFFFFF"
+      },
+      "directDownload": {
+        "pageURL": "https://twoyi.app/ios/",
+        "urlPattern": "https://dl\\.twoyi\\.ai/twoyi_[0-9.]+_[0-9]+\\.ipa",
+        "fileNamePattern": "twoyi_[0-9.]+_[0-9]+\\.ipa"
+      }
     }
   ]
 }

@@ -6,6 +6,9 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   downloadReleaseAsset,
+  normalizeR2PublicBaseUrl,
+  parseDirectDownloadHead,
+  parseDirectDownloadPage,
   releaseDescription,
   selectIpaAsset,
   sha256FromDigest,
@@ -58,6 +61,60 @@ function releaseFixture(): GitHubRelease {
 }
 
 describe("upstream release parsing", () => {
+  it("extracts a versioned IPA from a direct download page", () => {
+    const page = '<a href="https://dl.twoyi.ai/twoyi_1.2.6_940.ipa">download</a>';
+    const parsed = parseDirectDownloadPage(
+      page,
+      "https://twoyi.app/ios/",
+      "https://dl\\.twoyi\\.ai/twoyi_[0-9.]+_[0-9]+\\.ipa",
+      "(twoyi_[0-9.]+_[0-9]+\\.ipa)",
+    );
+
+    expect(parsed).toMatchObject({
+      downloadURL: "http://dl.twoyi.ai/twoyi_1.2.6_940.ipa",
+      fileName: "twoyi_1.2.6_940.ipa",
+      version: "1.2.6",
+      build: "940",
+    });
+  });
+
+  it("rejects a direct page without the expected IPA", () => {
+    expect(() =>
+      parseDirectDownloadPage(
+        "<h1>Coming soon</h1>",
+        "https://example.com/ios/",
+        "https://cdn\\.example\\.com/[^\"]+\\.ipa",
+        "[^\"]+\\.ipa",
+      ),
+    ).toThrow("direct IPA URL was not found");
+  });
+
+  it("reads size and a stable timestamp from direct IPA headers", () => {
+    const headers = new Headers({
+      "Content-Length": "612990792",
+      "Last-Modified": "Wed, 25 Nov 2026 14:30:11 GMT",
+    });
+
+    expect(parseDirectDownloadHead(headers, "https://example.com/app.ipa")).toEqual({
+      size: 612990792,
+      modifiedAt: "2026-11-25T14:30:11.000Z",
+    });
+  });
+
+  it("requires a clean HTTPS R2 public base URL", () => {
+    expect(
+      normalizeR2PublicBaseUrl(
+        "https://pub-example.r2.dev/",
+      ),
+    ).toBe("https://pub-example.r2.dev");
+    expect(() =>
+      normalizeR2PublicBaseUrl("http://pub-example.r2.dev"),
+    ).toThrow("must use HTTPS");
+    expect(() =>
+      normalizeR2PublicBaseUrl("https://pub-example.r2.dev/?token=secret"),
+    ).toThrow("must not include query parameters");
+  });
+
   it("normalizes version tags and prefers the unsigned IPA", () => {
     const release = releaseFixture();
     expect(versionFromTag(release.tag_name)).toBe("0.9.10");

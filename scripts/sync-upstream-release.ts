@@ -41,6 +41,17 @@ export interface GitHubRelease {
   assets: GitHubReleaseAsset[];
 }
 
+export interface DirectDownload {
+  pageURL: string;
+  downloadURL: string;
+  fileName: string;
+  version: string;
+  build?: string | undefined;
+  modifiedAt: string;
+  size: number;
+  description: string;
+}
+
 export interface SyncUpdate {
   repository: string;
   appId: string;
@@ -62,6 +73,8 @@ interface CliOptions {
   trackersPath: string;
   outputDir: string;
   manifestOutput: string;
+  dryRun: boolean;
+  publicBaseUrl?: string | undefined;
   githubOutput?: string | undefined;
 }
 
@@ -90,6 +103,97 @@ export function releaseDescription(release: GitHubRelease): string {
   const description = (release.body ?? "").trim().replaceAll("\r\n", "\n");
   const fallback = release.name?.trim() || `Release ${release.tag_name}`;
   return (description || fallback).slice(0, 50_000);
+}
+
+export function parseDirectDownloadPage(
+  html: string,
+  pageURL: string,
+  urlPattern: string,
+  fileNamePattern: string,
+): Omit<DirectDownload, "description" | "modifiedAt" | "size"> {
+  const downloadURL = html.match(new RegExp(urlPattern, "iu"))?.[0];
+  if (!downloadURL) {
+    throw new Error(`${pageURL}: direct IPA URL was not found`);
+  }
+
+  let fileName: string;
+  try {
+    fileName = decodeURIComponent(
+      new URL(downloadURL).pathname.split("/").at(-1) ?? "",
+    );
+  } catch {
+    throw new Error(`${pageURL}: invalid direct IPA URL: ${downloadURL}`);
+  }
+  if (!new RegExp(fileNamePattern, "iu").test(fileName)) {
+    throw new Error(`${pageURL}: unexpected IPA filename '${fileName}'`);
+  }
+
+  const version = fileName.match(/twoyi_([0-9.]+)_[0-9]+\.ipa$/iu)?.[1];
+  if (!version) {
+    throw new Error(`${pageURL}: cannot extract version from '${fileName}'`);
+  }
+  const build = fileName.match(/twoyi_[0-9.]+_([0-9]+)\.ipa$/iu)?.[1];
+  if (!build) {
+    throw new Error(`${pageURL}: cannot extract build from '${fileName}'`);
+  }
+  const parsedURL = new URL(downloadURL);
+  if (parsedURL.protocol !== "https:") {
+    throw new Error(`${pageURL}: direct IPA URL must use HTTPS`);
+  }
+
+  return {
+    pageURL,
+    downloadURL: `http://${parsedURL.host}${parsedURL.pathname}`,
+    fileName,
+    version,
+    build,
+  };
+}
+
+export function parseDirectDownloadHead(
+  headers: Headers,
+  url: string,
+): Pick<DirectDownload, "modifiedAt" | "size"> {
+  const contentLength = headers.get("content-length");
+  const size = contentLength ? Number(contentLength) : Number.NaN;
+  if (!Number.isSafeInteger(size) || size <= 0) {
+    throw new Error(`${url}: HEAD response has no valid Content-Length`);
+  }
+
+  const lastModified =
+    headers.get("last-modified") ?? headers.get("date");
+  if (!lastModified || Number.isNaN(Date.parse(lastModified))) {
+    throw new Error(`${url}: HEAD response has no valid Last-Modified`);
+  }
+
+  return {
+    size,
+    modifiedAt: new Date(lastModified).toISOString(),
+  };
+}
+
+export function normalizeR2PublicBaseUrl(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    throw new Error("R2 public base URL is required");
+  }
+
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    throw new Error("R2 public base URL must be an absolute URL");
+  }
+  if (url.protocol !== "https:") {
+    throw new Error("R2 public base URL must use HTTPS");
+  }
+  if (url.search || url.hash) {
+    throw new Error(
+      "R2 public base URL must not include query parameters or a fragment",
+    );
+  }
+
+  return url.toString().replace(/\/+$/u, "");
 }
 
 export function upsertAppVersion(
@@ -158,6 +262,8 @@ function parseCli(): CliOptions {
         type: "string",
         default: ".release-sync/manifest.json",
       },
+      "dry-run": { type: "boolean", default: false },
+      "public-base-url": { type: "string" },
       "github-output": { type: "string" },
     },
   });
@@ -166,6 +272,8 @@ function parseCli(): CliOptions {
     trackersPath: values.trackers,
     outputDir: values["output-dir"],
     manifestOutput: values["manifest-output"],
+    dryRun: values["dry-run"],
+    publicBaseUrl: values["public-base-url"],
     githubOutput: values["github-output"],
   };
 }
@@ -190,6 +298,39 @@ async function fetchJson<T>(url: string): Promise<T> {
     );
   }
   return (await response.json()) as T;
+}
+
+async function fetchText(url: string): Promise<string> {
+  const response = await fetch(url, {
+    headers: {
+      Accept: "text/html",
+      "User-Agent": "SignAll-App-Source-Direct-Sync",
+    },
+    redirect: "follow",
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) {
+    throw new Error(`Upstream page returned HTTP ${response.status}: ${url}`);
+  }
+  return await response.text();
+}
+
+async function fetchDirectDownloadHead(
+  url: string,
+): Promise<Pick<DirectDownload, "modifiedAt" | "size">> {
+  const response = await fetch(url, {
+    method: "HEAD",
+    headers: { "User-Agent": "SignAll-App-Source-Direct-Sync" },
+    redirect: "follow",
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) {
+    throw new Error(`Direct IPA HEAD returned HTTP ${response.status}: ${url}`);
+  }
+
+  return {
+    ...parseDirectDownloadHead(response.headers, url),
+  };
 }
 
 function safeFileName(name: string): string {
@@ -277,6 +418,10 @@ async function syncRelease(
   metadata: AppsMetadata,
   upstream: Upstream,
 ): Promise<SyncUpdate | undefined> {
+  if (upstream.directDownload) {
+    return syncDirectDownload(options, metadata, upstream);
+  }
+
   const release = await fetchJson<GitHubRelease>(
     `https://api.github.com/repos/${upstream.repository}/releases/latest`,
   );
@@ -293,7 +438,6 @@ async function syncRelease(
       `${upstream.repository}: release ${release.tag_name} does not contain an IPA asset`,
     );
   }
-
   const app = metadata.apps.find((candidate) => candidate.id === upstream.appId);
   const existingVersion = app?.versions.find(
     (candidate) => candidate.version === version,
@@ -302,10 +446,22 @@ async function syncRelease(
   if (
     existingVersion &&
     existingVersion.file.size === asset.size &&
-    (!remoteDigest || existingVersion.file.sha256 === remoteDigest)
+    (!remoteDigest || existingVersion.file.sha256 === remoteDigest) &&
+    (!options.publicBaseUrl ||
+      (await existingR2ObjectExists(
+        options.publicBaseUrl,
+        existingVersion.file.key,
+      )))
   ) {
     console.log(
       `${upstream.repository}: version ${version} is already up to date`,
+    );
+    return undefined;
+  }
+
+  if (options.dryRun) {
+    console.log(
+      `${upstream.repository}: dry run found ${version}, ${asset.size} bytes, ${asset.browser_download_url}`,
     );
     return undefined;
   }
@@ -367,8 +523,126 @@ async function syncRelease(
   };
 }
 
+async function syncDirectDownload(
+  options: CliOptions,
+  metadata: AppsMetadata,
+  upstream: Upstream,
+): Promise<SyncUpdate | undefined> {
+  const config = upstream.directDownload;
+  if (!config) {
+    throw new Error(`${upstream.repository}: direct download config missing`);
+  }
+
+  const html = await fetchText(config.pageURL);
+  const parsed = parseDirectDownloadPage(
+    html,
+    config.pageURL,
+    config.urlPattern,
+    config.fileNamePattern,
+  );
+  const head = await fetchDirectDownloadHead(parsed.downloadURL);
+  const app = metadata.apps.find((candidate) => candidate.id === upstream.appId);
+  const existingVersion = app?.versions.find(
+    (candidate) => candidate.version === parsed.version,
+  );
+  const expectsUpload = !(
+    existingVersion &&
+    existingVersion.file.size === head.size &&
+    existingVersion.file.key.endsWith(`/${parsed.fileName}`) &&
+    (!options.publicBaseUrl ||
+      (await existingR2ObjectExists(
+        options.publicBaseUrl,
+        existingVersion.file.key,
+      )))
+  );
+  if (!expectsUpload) {
+    console.log(
+      `${upstream.repository}: version ${parsed.version} is already up to date`,
+    );
+    return undefined;
+  }
+
+  const key = `apps/${upstream.appId}/${parsed.version}/${safeFileName(parsed.fileName)}`;
+  const outputDir = resolve(options.outputDir);
+  await mkdir(outputDir, { recursive: true });
+  const outputPath = join(
+    outputDir,
+    `${upstream.appId}-${basename(safeFileName(parsed.fileName))}`,
+  );
+  if (options.dryRun) {
+    console.log(
+      `${upstream.repository}: dry run found ${parsed.version}${parsed.build ? ` (${parsed.build})` : ""}, ${head.size} bytes, modified ${head.modifiedAt}, ${parsed.downloadURL}`,
+    );
+    return undefined;
+  }
+  const sha256 = await downloadReleaseAsset(
+    {
+      name: parsed.fileName,
+      size: head.size,
+      browser_download_url: parsed.downloadURL,
+    },
+    outputPath,
+  );
+  const downloadedSize = (await stat(outputPath)).size;
+  if (downloadedSize !== head.size) {
+    throw new Error(
+      `${upstream.repository}: downloaded IPA size mismatch, expected ${head.size}, got ${downloadedSize}`,
+    );
+  }
+
+  const versionEntry = appVersionSchema.parse({
+    version: parsed.version,
+    versionDate: head.modifiedAt,
+    versionDescription:
+      "A full Android system inside one app. No jailbreak, no JIT.",
+    file: {
+      key,
+      size: downloadedSize,
+      sha256,
+    },
+  });
+  const existingApp = metadata.apps.some(
+    (candidate) => candidate.id === upstream.appId,
+  );
+  const nextMetadata = upsertTrackedVersion(metadata, upstream, versionEntry);
+  metadata.apps.splice(0, metadata.apps.length, ...nextMetadata.apps);
+
+  const reason = !existingApp
+    ? "new app"
+    : existingVersion
+      ? "direct download changed"
+      : "new direct download";
+  console.log(
+    `${upstream.repository}: prepared ${parsed.version}${parsed.build ? ` (${parsed.build})` : ""}, ${sha256}, R2 key ${key}`,
+  );
+  return {
+    repository: upstream.repository,
+    appId: upstream.appId,
+    version: parsed.version,
+    reason,
+    file: outputPath,
+    key,
+  };
+}
+
+async function existingR2ObjectExists(
+  publicBaseUrl: string,
+  key: string,
+): Promise<boolean> {
+  const base = publicBaseUrl.trim().replace(/\/+$/u, "");
+  const url = `${base}/${key}`;
+  const response = await fetch(url, {
+    method: "HEAD",
+    signal: AbortSignal.timeout(30_000),
+  });
+  return response.ok;
+}
+
 async function main(): Promise<void> {
   const options = parseCli();
+  if (options.publicBaseUrl !== undefined) {
+    options.publicBaseUrl = normalizeR2PublicBaseUrl(options.publicBaseUrl);
+  }
   const metadataPath = join(process.cwd(), "data", "apps.json");
   const metadata = appsMetadataSchema.parse(
     JSON.parse(await readFile(metadataPath, "utf8")),
@@ -385,7 +659,7 @@ async function main(): Promise<void> {
     }
   }
 
-  if (updates.length > 0) {
+  if (updates.length > 0 && !options.dryRun) {
     await writeFile(
       metadataPath,
       `${JSON.stringify(metadata, null, 2)}\n`,
@@ -397,7 +671,9 @@ async function main(): Promise<void> {
     checkedAt: new Date().toISOString(),
     updates,
   };
-  await writeOutputs(options, manifest);
+  if (!options.dryRun) {
+    await writeOutputs(options, manifest);
+  }
 
   if (updates.length === 0) {
     console.log("No upstream updates found.");

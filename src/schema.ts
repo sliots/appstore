@@ -98,6 +98,27 @@ const appIdSchema = z
     "must use lowercase letters, digits, and hyphens",
   );
 
+const directDownloadDefaultsSchema = z
+  .object({
+    pageURL: z.string().url(),
+    urlPattern: z.string().min(1),
+    fileNamePattern: z.string().min(1),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    for (const name of ["urlPattern", "fileNamePattern"] as const) {
+      try {
+        new RegExp(value[name], "iu");
+      } catch {
+        context.addIssue({
+          code: "custom",
+          path: [name],
+          message: "must be a valid regular expression",
+        });
+      }
+    }
+  });
+
 const appDefaultsSchema = z
   .object({
     name: z.string().trim().min(1).max(200),
@@ -191,6 +212,7 @@ export const upstreamsMetadataSchema = z
               ),
             appId: appIdSchema,
             createApp: appDefaultsSchema.optional(),
+            directDownload: directDownloadDefaultsSchema.optional(),
           })
           .strict(),
       )

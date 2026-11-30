@@ -50,10 +50,12 @@ jobs:
         id: release
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL || 'https://pub-7f72c59ea52748abbed2df2a02dc186d.r2.dev' }}
         run: >-
           npm run release:sync --
           --output-dir "$RUNNER_TEMP/signall-release"
           --manifest-output "$RUNNER_TEMP/signall-release/manifest.json"
+          --public-base-url "$R2_PUBLIC_BASE_URL"
           --github-output "$GITHUB_OUTPUT"
 
       - name: Validate updated metadata and build
