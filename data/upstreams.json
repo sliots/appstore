@@ -38,17 +38,6 @@
       }
     },
     {
-      "repository": "ComicSparks/jasmine",
-      "appId": "jasmine",
-      "createApp": {
-        "name": "Jasmine",
-        "bundleIdentifier": "opensource.jasmine",
-        "icon": "icons/jasmine.png",
-        "type": 1,
-        "tintColor": "2C2C2C"
-      }
-    },
-    {
       "repository": "sliots/twoyi-ios-direct",
       "appId": "twoyi",
       "createApp": {

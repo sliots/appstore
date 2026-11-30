@@ -135,7 +135,6 @@ npm run ipa:upload -- --file $ipa --key $key --bucket signall-ipa
 - `jiangtian616/JHenTai` → app id `jhentai`
 - `hrydgard/ppsspp` → app id `ppsspp`
 - `MinusJoe/GateNest` → app id `gatenest`
-- `ComicSparks/jasmine` → app id `jasmine`
 - `twoyi.app/ios/` 官方 IPA 直链 → app id `twoyi`
 
 处理流程：

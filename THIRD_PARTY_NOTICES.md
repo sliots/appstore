@@ -34,13 +34,6 @@ All uploaded IPAs must be legally redistributable by the operator. Signing an IP
 
 `public/icons/gatenest.png` is sourced from the GateNest iOS AppIcon asset. The IPA itself is not committed to this repository.
 
-## Jasmine
-
-- Project: https://github.com/ComicSparks/jasmine
-- License: MIT License
-
-`public/icons/jasmine.png` is sourced from the Jasmine iOS AppIcon asset. The IPA itself is not committed to this repository.
-
 ## Twoyi
 
 - Project: https://github.com/twoyi/twoyi
