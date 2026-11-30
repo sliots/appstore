@@ -109,6 +109,26 @@
           }
         }
       ]
+    },
+    {
+      "id": "twoyi",
+      "name": "Twoyi",
+      "bundleIdentifier": "app.twoyi",
+      "icon": "icons/twoyi.png",
+      "type": 4,
+      "tintColor": "FFFFFF",
+      "versions": [
+        {
+          "version": "1.2.6",
+          "versionDate": "2026-11-25T14:30:11.000Z",
+          "versionDescription": "A full Android system inside one app. No jailbreak, no JIT.",
+          "file": {
+            "key": "apps/twoyi/1.2.6/twoyi_1.2.6_940.ipa",
+            "size": 612990792,
+            "sha256": "f40079cbd15253ca564f9bf665ed9f6c2486014f6bc83cf3f56f90bc1a335405"
+          }
+        }
+      ]
     }
   ]
 }
