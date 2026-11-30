@@ -105,7 +105,7 @@
 - GitHub Actions Secrets 现同时包含 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`。四个名称都已通过 GitHub API 只读核对。
 - 手动运行 `46380196398` 已完整成功：大文件分片上传 R2、提交 `data/apps.json`、Pages 发布和线上版本验证全部通过。同步提交为 `887d330`，Twoyi `1.2.6` 已加入。
 - Twoyi R2 对象 `apps/twoyi/1.2.6/twoyi_1.2.6_940.ipa` 的公开 HEAD 返回 `200`，`Content-Length` 为 `612990792`；线上源 `https://signall-app-source.pages.dev/appstore` 已验证包含版本 `1.2.6`。
-- 曾经构建器把 `data/apps.json` 的每条历史版本都展开成独立的全能签记录，导致同一个知乎在客户端出现 4 张卡片。现在 `versions[0]` 是唯一发布版本，历史记录和 R2 文件仍保留用于回滚；不要改回逐版本展开。
+- 曾经构建器把 `data/apps.json` 的每条历史版本都展开成独立的全能签记录，导致同一个知乎在客户端出现 4 张卡片。提交 `2eb5710` 改为只发布 `versions[0]`；历史记录和 R2 文件仍保留用于回滚，不要改回逐版本展开。线上 `/appstore` 已验证为 5 个应用、知乎仅 `0.10.1`。
 
 ## 下一步
 
