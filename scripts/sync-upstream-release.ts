@@ -74,6 +74,7 @@ interface CliOptions {
   outputDir: string;
   manifestOutput: string;
   dryRun: boolean;
+  local: boolean;
   publicBaseUrl?: string | undefined;
   githubOutput?: string | undefined;
 }
@@ -263,6 +264,7 @@ function parseCli(): CliOptions {
         default: ".release-sync/manifest.json",
       },
       "dry-run": { type: "boolean", default: false },
+      local: { type: "boolean", default: false },
       "public-base-url": { type: "string" },
       "github-output": { type: "string" },
     },
@@ -273,6 +275,7 @@ function parseCli(): CliOptions {
     outputDir: values["output-dir"],
     manifestOutput: values["manifest-output"],
     dryRun: values["dry-run"],
+    local: values.local,
     publicBaseUrl: values["public-base-url"],
     githubOutput: values["github-output"],
   };
@@ -290,11 +293,12 @@ async function fetchJson<T>(url: string): Promise<T> {
 
   const response = await fetch(url, {
     headers,
-    signal: AbortSignal.timeout(30_000),
+    redirect: "follow",
+    signal: AbortSignal.timeout(5 * 60_000),
   });
   if (!response.ok) {
     throw new Error(
-      `GitHub API returned HTTP ${response.status} for ${url}: ${await response.text()}`,
+      `Upstream request returned HTTP ${response.status} for ${url}: ${await response.text()}`,
     );
   }
   return (await response.json()) as T;
@@ -660,7 +664,7 @@ async function main(): Promise<void> {
     }
   }
 
-  if (updates.length > 0 && !options.dryRun) {
+  if (updates.length > 0 && !options.dryRun && !options.local) {
     await writeFile(
       metadataPath,
       `${JSON.stringify(metadata, null, 2)}\n`,
@@ -672,7 +676,7 @@ async function main(): Promise<void> {
     checkedAt: new Date().toISOString(),
     updates,
   };
-  if (!options.dryRun) {
+  if (!options.dryRun && !options.local) {
     await writeOutputs(options, manifest);
   }
 
@@ -682,6 +686,10 @@ async function main(): Promise<void> {
     console.log(
       `Prepared ${updates.length} update(s): ${updates.map((update) => `${update.appId}@${update.version}`).join(", ")}`,
     );
+    for (const update of updates) {
+      console.log(`Local IPA: ${update.file}`);
+      console.log(`R2 key: ${update.key}`);
+    }
   }
 }
 

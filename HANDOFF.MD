@@ -68,6 +68,8 @@
 - Wrangler 4.158 的 `pages project create` 会默认委派到新版 Workers 流程，并对无 `main`/`assets` 的配置报错。创建传统 Pages 项目时必须使用 `--force`；项目创建后不要再给后续 `pages deploy` 加 `--force`。
 - 当前 Pages 项目最初由直接上传创建，后来通过 Dashboard 连接 Git。Git Provider 现为 `Yes`，不要重复创建同名 Pages 项目。
 - GitHub 自动同步上传 R2 需要 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID` Secrets；若缺少，新版本任务会在上传阶段失败且不会提交元数据。
+- Wrangler 的 R2 单文件上传上限是 `300 MiB`。Twoyi IPA 约 `585 MiB`，首次真实同步返回 `Wrangler only supports uploading files up to 300 MiB in size`，因此大文件改走 R2 S3 兼容 API 分片上传。
+- S3 分片上传需要 `R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`，以及 `CLOUDFLARE_ACCOUNT_ID`。R2 S3 凭据只能使用 R2 Access Key / Secret，不能用 `CLOUDFLARE_API_TOKEN` 代替。
 - 自动同步只更新版本、更新说明、日期、大小、SHA-256 和 R2 键。上游如果修改 bundle identifier 或图标，仍需人工更新配置。
 - 多仓库同步先下载所有变更并更新内存中的 metadata，全部成功后才写 `data/apps.json`；任何一个下载校验失败都不会产生 R2 之后的元数据提交。
 - Actions 的校验步骤运行在同步器已修改 `data/apps.json` 的工作区上；测试必须按应用 ID/名称定位记录，不能假设应用总数固定为 1，也不能依赖数组首位永远是知乎。

@@ -121,7 +121,7 @@ npm run ipa:upload -- --file $ipa --key $key --bucket signall-ipa --dry-run
 npm run ipa:upload -- --file $ipa --key $key --bucket signall-ipa
 ```
 
-上传脚本会先核对 `data/apps.json` 中的大小和 SHA-256，再调用 Wrangler。`--dry-run` 不访问 Cloudflare。
+上传脚本会先核对 `data/apps.json` 中的大小和 SHA-256。小于等于 `300 MiB` 的文件使用 Wrangler；更大的文件使用 Cloudflare R2 的 S3 兼容 API 分片上传，因为 Wrangler 单文件上传上限为 `300 MiB`。`--dry-run` 不访问 Cloudflare。
 
 当前示例 IPA 是未签名包，需要导入全能签后由用户自己的证书签名。示例图标和描述来自上述上游项目，许可信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
@@ -162,6 +162,7 @@ Twoyi 不通过 GitHub Release 分发 iOS IPA。官网当前在 `https://twoyi.a
 
 - `CLOUDFLARE_API_TOKEN`：Cloudflare API Token，至少包含目标账号的 `Workers R2 Storage: Edit` 权限。
 - `CLOUDFLARE_ACCOUNT_ID`：Cloudflare Account ID。
+- `R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`：R2 S3 API Token 的 Access Key ID 和 Secret Access Key，仅用于超过 `300 MiB` 的分片上传；在 R2 控制台创建，不要使用 Cloudflare API Token 充当这两个值。
 
 可选的 Repository Variables：
 
