@@ -119,6 +119,16 @@
       "tintColor": "FFFFFF",
       "versions": [
         {
+          "version": "1.5.0",
+          "versionDate": "2026-12-05T02:17:21.000Z",
+          "versionDescription": "A full Android system inside one app. No jailbreak, no JIT.",
+          "file": {
+            "key": "apps/twoyi/1.5.0/twoyi_1.5.0_968.ipa",
+            "size": 590282483,
+            "sha256": "a50d44d0815adcfd2aafd08ce34661e5e692257415c4538c2e41cc3f133f8385"
+          }
+        },
+        {
           "version": "1.4.0",
           "versionDate": "2026-12-02T03:42:32.000Z",
           "versionDescription": "A full Android system inside one app. No jailbreak, no JIT.",
