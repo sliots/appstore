@@ -159,6 +159,26 @@
           }
         }
       ]
+    },
+    {
+      "id": "yinyue",
+      "name": "YinYue",
+      "bundleIdentifier": "plus.baka.musicdl",
+      "icon": "icons/yinyue.png",
+      "type": 3,
+      "tintColor": "2D4553",
+      "versions": [
+        {
+          "version": "1.8.5",
+          "versionDate": "2026-12-06T13:50:01+00:00",
+          "versionDescription": "音悦 V1.8.5\n- 新增 播放页响度波形进度条\n- 新增 歌词音译逐词对齐显示\n- 新增 播放页歌词鼠标滚轮平滑滚动\n- 新增 顶部歌词条多显示器支持\n- 新增 音悦一起听房间权限控制\n- 新增 省电模式下自动减少动态效果\n- 优化 播放页渲染性能\n- 优化 播放页流光背景\n- 优化 iOS 18+ 音乐触感\n- 优化 iOS 播放页字体渲染\n- 优化 日文歌词字形\n- 优化 云端解析策略\n- 修复 已知问题\n\n#更新\n@YinYueDLC",
+          "file": {
+            "key": "apps/yinyue/1.8.5/YinYue-1.8.5+85-ios-arm64-unsigned.ipa",
+            "size": 20528839,
+            "sha256": "518e5a50a8c5a01f3f843cdbbda71bffc4e33c052c5ab4133782ef3fc81b649b"
+          }
+        }
+      ]
     }
   ]
 }
