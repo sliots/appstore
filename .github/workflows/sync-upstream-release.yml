@@ -8,6 +8,8 @@ on:
       - data/upstreams.json
       - .github/workflows/sync-upstream-release.yml
       - scripts/sync-upstream-release.ts
+      - scripts/telegram-release.py
+      - scripts/telegram-requirements.txt
       - scripts/verify-public.ts
       - src/metadata.ts
       - src/schema.ts
@@ -46,10 +48,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Set up Python for Telegram
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Telegram dependencies
+        run: python -m pip install -r scripts/telegram-requirements.txt
+
       - name: Check latest upstream release
         id: release
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
           R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL || 'https://pub-7f72c59ea52748abbed2df2a02dc186d.r2.dev' }}
         run: >-
           npm run release:sync --

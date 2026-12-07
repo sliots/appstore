@@ -213,6 +213,7 @@ export const upstreamsMetadataSchema = z
             appId: appIdSchema,
             createApp: appDefaultsSchema.optional(),
             directDownload: directDownloadDefaultsSchema.optional(),
+            telegramChannel: z.string().regex(/^[A-Za-z][A-Za-z0-9_]{4,31}$/u).optional(),
           })
           .strict(),
       )
@@ -224,6 +225,13 @@ export const upstreamsMetadataSchema = z
     const appIds = new Set<string>();
 
     upstreams.forEach((upstream, index) => {
+      if (upstream.directDownload && upstream.telegramChannel) {
+        context.addIssue({
+          code: "custom",
+          path: ["upstreams", index, "telegramChannel"],
+          message: "cannot combine Telegram and direct download upstreams",
+        });
+      }
       const repository = upstream.repository.toLowerCase();
       if (repositories.has(repository)) {
         context.addIssue({

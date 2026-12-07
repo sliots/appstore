@@ -1,3 +1,4 @@
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import {
@@ -12,8 +13,9 @@ import {
 import { basename, dirname, join, resolve } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { pathToFileURL } from "node:url";
-import { parseArgs } from "node:util";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs, promisify } from "node:util";
+import { z } from "zod";
 import {
   appVersionSchema,
   appsMetadataSchema,
@@ -422,6 +424,9 @@ async function syncRelease(
   metadata: AppsMetadata,
   upstream: Upstream,
 ): Promise<SyncUpdate | undefined> {
+  if (upstream.telegramChannel) {
+    return syncTelegramRelease(options, metadata, upstream, upstream.telegramChannel);
+  }
   if (upstream.directDownload) {
     return syncDirectDownload(options, metadata, upstream);
   }
@@ -625,6 +630,98 @@ async function syncDirectDownload(
     appId: upstream.appId,
     version: parsed.version,
     reason,
+    file: outputPath,
+    key,
+  };
+}
+
+const telegramAttachmentSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string().regex(/^YinYue-[0-9]+(?:\.[0-9]+)+\+[0-9]+-ios-arm64-unsigned\.ipa$/u),
+  version: z.string().regex(/^[0-9]+(?:\.[0-9]+)+$/u),
+  build: z.string().regex(/^[0-9]+$/u),
+  date: z.string().datetime({ offset: true }),
+  description: z.string().trim().min(1).max(50_000),
+  size: z.number().int().positive(),
+});
+
+async function syncTelegramRelease(
+  options: CliOptions,
+  metadata: AppsMetadata,
+  upstream: Upstream,
+  channel: string,
+): Promise<SyncUpdate | undefined> {
+  const credentials = ["TELEGRAM_API_ID", "TELEGRAM_API_HASH", "TELEGRAM_SESSION"];
+  const missing = credentials.filter((name) => !process.env[name]?.trim());
+  if (missing.length === credentials.length) {
+    console.log(`${upstream.repository}: skipped; Telegram credentials are not configured`);
+    return undefined;
+  }
+  if (missing.length > 0) {
+    throw new Error(`${upstream.repository}: missing ${missing.join(", ")}`);
+  }
+
+  const python = process.env.TELEGRAM_PYTHON || "python3";
+  const script = fileURLToPath(new URL("./telegram-release.py", import.meta.url));
+  const run = promisify(execFile);
+  const { stdout } = await run(python, [script, channel], { timeout: 225_000 });
+  const attachment = telegramAttachmentSchema.parse(JSON.parse(stdout));
+  const fileName = safeFileName(attachment.name);
+  const key = `apps/${upstream.appId}/${attachment.version}/${fileName}`;
+  const app = metadata.apps.find((item) => item.id === upstream.appId);
+  const current = app?.versions.find((item) => item.version === attachment.version);
+  if (
+    current?.file.key === key &&
+    current.file.size === attachment.size &&
+    (!options.publicBaseUrl || await existingR2ObjectExists(options.publicBaseUrl, key))
+  ) {
+    console.log(`${upstream.repository}: version ${attachment.version} is already up to date`);
+    return undefined;
+  }
+
+  const source = `https://t.me/${channel}/${attachment.id}`;
+  if (options.dryRun) {
+    console.log(`${upstream.repository}: dry run found ${attachment.version} (${attachment.build}), ${attachment.size} bytes, ${source}`);
+    return undefined;
+  }
+  const bundleId = app?.bundleIdentifier ?? upstream.createApp?.bundleIdentifier;
+  if (!bundleId) {
+    throw new Error(`${upstream.repository}: bundle identifier is required`);
+  }
+
+  const outputDir = resolve(options.outputDir);
+  await mkdir(outputDir, { recursive: true });
+  const outputPath = join(outputDir, `${upstream.appId}-${fileName}`);
+  const partialPath = `${outputPath}.part`;
+  try {
+    await run(python, [
+      script, channel, "--message", String(attachment.id), "--name", attachment.name,
+      "--bundle-id", bundleId, "--output", partialPath,
+    ], { timeout: 225_000 });
+    const contents = await readFile(partialPath);
+    if (contents.length !== attachment.size) {
+      throw new Error(`${upstream.repository}: downloaded size differs from the checked attachment`);
+    }
+    const sha256 = createHash("sha256").update(contents).digest("hex");
+    const entry = appVersionSchema.parse({
+      version: attachment.version,
+      versionDate: attachment.date,
+      versionDescription: attachment.description,
+      file: { key, size: attachment.size, sha256 },
+    });
+    const next = upsertTrackedVersion(metadata, upstream, entry);
+    await rename(partialPath, outputPath);
+    metadata.apps.splice(0, metadata.apps.length, ...next.apps);
+    console.log(`${upstream.repository}: prepared ${attachment.version} (${attachment.build}), ${sha256}, R2 key ${key}`);
+  } finally {
+    await rm(partialPath, { force: true });
+  }
+
+  return {
+    repository: upstream.repository,
+    appId: upstream.appId,
+    version: attachment.version,
+    reason: !app ? "new app" : current ? "Telegram attachment changed" : "new Telegram release",
     file: outputPath,
     key,
   };

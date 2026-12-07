@@ -136,6 +136,7 @@ npm run ipa:upload -- --file $ipa --key $key --bucket signall-ipa
 - `hrydgard/ppsspp` → app id `ppsspp`
 - `MinusJoe/GateNest` → app id `gatenest`
 - `twoyi.app/ios/` 官方 IPA 直链 → app id `twoyi`
+- Telegram [@YinYueDLC](https://t.me/s/YinYueDLC) 的未签名 iOS IPA → app id `yinyue`
 
 处理流程：
 
@@ -149,6 +150,10 @@ npm run ipa:upload -- --file $ipa --key $key --bucket signall-ipa
 8. 等待并验证线上源确实包含新版本。
 
 版本已经存在、GitHub 资产大小和 SHA-256 均一致，且配置了 `R2_PUBLIC_BASE_URL` 时能确认公开对象仍可访问，工作流不会下载 IPA，也不会产生提交。直链源会按公开对象 URL 做同样的存在检查。
+
+YinYue 从 Telegram 频道读取最近的发布消息，通过官方 HTTPS WebSocket 下载未签名 iOS 附件。同步器核对实际字节数、Bundle ID、版本号和 build，再计算 SHA-256 并交给现有 R2 上传流程。下载前可用 `--dry-run` 仅检查消息和附件元数据。
+
+启用 YinYue 同步时，在仓库的 Actions Secrets 中配置 `TELEGRAM_API_ID`、`TELEGRAM_API_HASH` 和 Telethon StringSession 格式的 `TELEGRAM_SESSION`。三个值都未配置时，其余上游仍照常同步。需要本地验证时，用 Python 3.12 安装 `scripts/telegram-requirements.txt`，在本地环境提供这三个变量，再运行 `npm run release:sync -- --dry-run`。可以通过 `TELEGRAM_PYTHON` 指定虚拟环境中的 Python 解释器。
 
 Twoyi 不通过 GitHub Release 分发 iOS IPA。官网当前在 `https://twoyi.app/ios/` 直接指向 R2 上的 `twoyi_<version>_<build>.ipa`，因此配置中把该页面作为直链发布源。官网没有公开逐版本更新日志，直链发布使用官网英文简介作为版本说明，并从 IPA 文件的 `Last-Modified` 获取版本时间。
 

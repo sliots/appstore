@@ -52,6 +52,18 @@
         "urlPattern": "https://dl\\.twoyi\\.ai/twoyi_[0-9.]+_[0-9]+\\.ipa",
         "fileNamePattern": "twoyi_[0-9.]+_[0-9]+\\.ipa"
       }
+    },
+    {
+      "repository": "sliots/yinyue-ios-telegram",
+      "appId": "yinyue",
+      "createApp": {
+        "name": "YinYue",
+        "bundleIdentifier": "plus.baka.musicdl",
+        "icon": "icons/yinyue.png",
+        "type": 3,
+        "tintColor": "2D4553"
+      },
+      "telegramChannel": "YinYueDLC"
     }
   ]
 }
