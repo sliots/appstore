@@ -64,12 +64,26 @@ jobs:
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
           R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL || 'https://pub-7f72c59ea52748abbed2df2a02dc186d.r2.dev' }}
-        run: >-
-          npm run release:sync --
-          --output-dir "$RUNNER_TEMP/signall-release"
-          --manifest-output "$RUNNER_TEMP/signall-release/manifest.json"
-          --public-base-url "$R2_PUBLIC_BASE_URL"
-          --github-output "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          output_dir="$RUNNER_TEMP/signall-release"
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            : "${TELEGRAM_API_ID:?Configure TELEGRAM_API_ID in Actions Secrets}"
+            : "${TELEGRAM_API_HASH:?Configure TELEGRAM_API_HASH in Actions Secrets}"
+            : "${TELEGRAM_SESSION:?Configure TELEGRAM_SESSION in Actions Secrets}"
+            mkdir -p "$output_dir"
+            jq '{upstreams: [.upstreams[] | select(.appId == "yinyue")]}' \
+              data/upstreams.json > "$output_dir/yinyue-trackers.json"
+            npm run release:sync -- --local --trackers "$output_dir/yinyue-trackers.json" \
+              --output-dir "$output_dir"
+            find "$output_dir" -maxdepth 1 -name '*.ipa' -print -quit | grep -q .
+            exit
+          fi
+          npm run release:sync -- \
+            --output-dir "$output_dir" \
+            --manifest-output "$output_dir/manifest.json" \
+            --public-base-url "$R2_PUBLIC_BASE_URL" \
+            --github-output "$GITHUB_OUTPUT"
 
       - name: Validate updated metadata and build
         if: steps.release.outputs.updated == 'true'
