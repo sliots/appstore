@@ -79,6 +79,16 @@
       "tintColor": "2D4553",
       "versions": [
         {
+          "version": "2.0",
+          "versionDate": "2026-12-09T13:58:58Z",
+          "versionDescription": "PPSSPP is a cross-platform PSP emulator. See the [release announcement](https://www.ppsspp.org/news/release-2.0/) for what's new, and the [downloads page](https://www.ppsspp.org/download/) for all platforms.\n\nNOTE: It's recommended to use the official downloads on https://www.ppsspp.org/download/ instead of these.\n\nNOTE: If you still want to run the Mac DMG from here:\n\n```\nxattr -dr com.apple.quarantine PPSSPPSDL.app.\n```\n\nThis will be fixed for future releases.",
+          "file": {
+            "key": "apps/ppsspp/2.0/PPSSPP-iOS-v2.0.ipa",
+            "size": 20422762,
+            "sha256": "0fe8c024709b0db75f3f0947467abd884a2552a8a4d1f522ed021a0f6c41a29f"
+          }
+        },
+        {
           "version": "1.20.4",
           "versionDate": "2026-05-16T12:35:08Z",
           "versionDescription": "PPSSPP is a cross-platform PSP emulator. Visit PPSSPP [official website](https://ppsspp.org) for a [full changelog](https://ppsspp.org/index.html#news) as well as the [downloads section](https://ppsspp.org/downloads.html) for other platforms.",
