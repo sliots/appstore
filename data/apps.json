@@ -129,6 +129,16 @@
       "tintColor": "FFFFFF",
       "versions": [
         {
+          "version": "1.6.0",
+          "versionDate": "2026-12-14T10:57:54.000Z",
+          "versionDescription": "A full Android system inside one app. No jailbreak, no JIT.",
+          "file": {
+            "key": "apps/twoyi/1.6.0/twoyi_1.6.0_978.ipa",
+            "size": 590339716,
+            "sha256": "5cff07687ab78d5f75e5551fc5bf5eb60be08c29ec7f55f9b73d2141864140b2"
+          }
+        },
+        {
           "version": "1.5.1",
           "versionDate": "2026-12-07T07:35:07.000Z",
           "versionDescription": "A full Android system inside one app. No jailbreak, no JIT.",
@@ -188,6 +198,16 @@
       "type": 3,
       "tintColor": "2D4553",
       "versions": [
+        {
+          "version": "1.9.2",
+          "versionDate": "2026-12-14T00:08:39+00:00",
+          "versionDescription": "音悦 V1.9.2\n- 新增 启动失败时展示错误页\n- 优化 播放页按钮布局\n- 优化 迷你播放窗口样式\n- 优化 macOS 改用 DMG 安装包\n- 修复 封面取色异常\n- 修复 已知问题\n\n注：\n此版本已移除旧入口 music_downloader，请改用 YinYue\n\n【如果您没有特殊需求，请使用 x64 结尾的 Windows 版 以及 arm64-v8a 结尾的 Android 版】\n#更新\n@YinYueDLC",
+          "file": {
+            "key": "apps/yinyue/1.9.2/YinYue-1.9.2+192-ios-arm64-unsigned.ipa",
+            "size": 21097967,
+            "sha256": "600d3b70a30aa9a9f155dafe2c28cd88fab23a8457a770ecf4437c99c1c96fde"
+          }
+        },
         {
           "version": "1.9.1",
           "versionDate": "2026-12-12T19:05:27+00:00",
