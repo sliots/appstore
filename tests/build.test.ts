@@ -8,14 +8,20 @@ import {
   joinPublicUrl,
   normalizeBaseUrl,
 } from "../src/build.js";
-import { loadMetadata } from "../src/metadata.js";
-import {
-  signAllSourceSchema,
-  upstreamsMetadataSchema,
-} from "../src/schema.js";
+import { loadMetadata, type MetadataBundle } from "../src/metadata.js";
+import { signAllSourceSchema } from "../src/schema.js";
 import { upsertTrackedVersion } from "../scripts/sync-upstream-release.js";
 
 const tempDirectories: string[] = [];
+
+function latestZhihuRelease(metadata: MetadataBundle) {
+  const app = metadata.apps.find((item) => item.id === "zhihu-minus-minus");
+  const release = app?.versions[0];
+  if (!release) {
+    throw new Error("Zhihu release fixture is missing");
+  }
+  return release;
+}
 
 afterEach(async () => {
   await Promise.all(
@@ -39,20 +45,21 @@ describe("SignAll source generation", () => {
       "https://source.example.com/icons/source.png",
     );
     expect(payload.apps.length).toBeGreaterThanOrEqual(1);
+    const latest = latestZhihuRelease(metadata);
     const zhihu = payload.apps.find((app) => app.name === "知乎--");
     expect(zhihu).toBeDefined();
     expect(zhihu).toMatchObject({
       name: "知乎--",
       type: "1",
-      version: "0.10.1",
+      version: latest.version,
       lock: "0",
       isLanZouCloud: "0",
       iconURL: "https://source.example.com/icons/zhihu-minus-minus.png",
       tintColor: "1D9BF0",
-      size: "14916202",
+      size: String(latest.file.size),
     });
     expect(zhihu?.downloadURL).toBe(
-      "https://ipa.example.com/apps/zhihu-minus-minus/0.10.1/zhihu-minus-minus-v0.10.1-unsigned.ipa",
+      `https://ipa.example.com/${latest.file.key.split("/").map(encodeURIComponent).join("/")}`,
     );
   });
 
@@ -63,20 +70,11 @@ describe("SignAll source generation", () => {
       "https://source.example.com",
       "https://ipa.example.com",
     );
-    const zhihu = metadata.apps.find((app) => app.id === "zhihu-minus-minus");
-    if (!zhihu) {
-      throw new Error("Zhihu fixture is missing");
+    expect(metadata.apps.some((app) => app.versions.length > 1)).toBe(true);
+    for (const app of metadata.apps) {
+      const published = payload.apps.filter((item) => item.name === app.name);
+      expect(published.map((item) => item.version)).toEqual([app.versions[0]!.version]);
     }
-
-    expect(zhihu.versions.map((entry) => entry.version)).toEqual([
-      "0.10.1",
-      "0.10.0",
-      "0.9.10",
-      "0.9.9",
-    ]);
-    expect(
-      payload.apps.filter((app) => app.name === "知乎--").map((app) => app.version),
-    ).toEqual(["0.10.1"]);
     expect(payload.apps).toHaveLength(metadata.apps.length);
   });
 
@@ -103,17 +101,14 @@ describe("SignAll source generation", () => {
 
   it("keeps established app assertions valid after adding another app", async () => {
     const metadata = await loadMetadata();
-    const upstreams = upstreamsMetadataSchema.parse(
-      JSON.parse(
-        await readFile(join(process.cwd(), "data", "upstreams.json"), "utf8"),
-      ),
-    ).upstreams;
-    const jhentai = upstreams.find((upstream) => upstream.appId === "jhentai");
+    const latest = latestZhihuRelease(metadata);
+    const jhentai = metadata.upstreams.find((upstream) => upstream.appId === "jhentai");
     if (!jhentai) {
       throw new Error("JHenTai upstream fixture is missing");
     }
 
-    const expanded = upsertTrackedVersion(metadata, jhentai, {
+    const existing = metadata.apps.filter((app) => app.id !== jhentai.appId);
+    const expanded = upsertTrackedVersion({ apps: existing }, jhentai, {
       version: "8.0.18",
       versionDate: "2026-10-23T15:40:51Z",
       versionDescription: "测试版本",
@@ -131,7 +126,7 @@ describe("SignAll source generation", () => {
     );
 
     expect(payload.apps.find((app) => app.name === "知乎--")?.version).toBe(
-      "0.10.1",
+      latest.version,
     );
     expect(
       payload.apps.find(
