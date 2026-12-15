@@ -9,6 +9,16 @@
       "tintColor": "1D9BF0",
       "versions": [
         {
+          "version": "0.10.2",
+          "versionDate": "2026-12-15T06:32:09Z",
+          "versionDescription": "### What's Changed\n\n* fix: 点赞按钮接入已有震动反馈 by @hhh2210 in https://github.com/huamurui/zhihu-minus-minus/pull/234\n* fix: Android 上内容操作栏改为不透明，悬浮栏里的赞同胶囊去掉中性灰底 by @NobetaSena in https://github.com/huamurui/zhihu-minus-minus/pull/214\n* fix: 收起问题描述后让下方内容留在原处，避免整页空白 by @NobetaSena in https://github.com/huamurui/zhihu-minus-minus/pull/215\n* fix: 用户主页简介按 HTML 显示可见文本，不再出现 <br/> by @NobetaSena in https://github.com/huamurui/zhihu-minus-minus/pull/241\n* fix: 段落评论数以段落评论接口为准，并修正段落评论分页参数 by @NobetaSena in https://github.com/huamurui/zhihu-minus-minus/pull/242\n* fix: 收藏夹显示修正：已收藏状态、按钮顺序与私密标记 by @NobetaSena in https://github.com/huamurui/zhihu-minus-minus/pull/240\n* feat: 本地过滤可扩展到所有内容列表 by @NobetaSena in https://github.com/huamurui/zhihu-minus-minus/pull/239\n* feat(layout): 双栏支持展开阅读、列表当前项高亮与水平安全区适配 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/249\n* iOS 首页接入原生导航栏与原位搜索，退出时保留阅读位置 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/247\n* feat: 支持用户头像、主页 banner 及多处详情页图片查看大图与保存 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/253\n* feat(rich-content): 划线讨论 Sheet、跨段划线评论修复与 iOS 评论图标高清绘制 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/248\n* 改善 iOS 液态玻璃导航栏的进退场动画和系统返回体验(ios26+会有更多原生的交互反馈，duo 的适配应该也会好许多，好吧 ipad 首页有点怪x) by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/246\n* fix: 设置里把首页顶部分区和底部导航栏分开列出并加说明 by @hhh2210 in https://github.com/huamurui/zhihu-minus-minus/pull/251\n* 修复 Android 回答详情惯性滚动时横纵滑动切换不灵敏的问题 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/257\n\n### New Contributors\n* @hhh2210 made their first contribution in https://github.com/huamurui/zhihu-minus-minus/pull/234\n\n**Full Changelog**: https://github.com/huamurui/zhihu-minus-minus/compare/v0.10.1...v0.10.2",
+          "file": {
+            "key": "apps/zhihu-minus-minus/0.10.2/zhihu-minus-minus-v0.10.2-unsigned.ipa",
+            "size": 14945592,
+            "sha256": "a9181e80bddff3a8f0cd2ac384ef25e6e8e2634fab6a86416fc075881f4cf777"
+          }
+        },
+        {
           "version": "0.10.1",
           "versionDate": "2026-11-25T07:00:41Z",
           "versionDescription": "uiux小调整；安卓低版本登录修复与性能优化；安卓14+预测性返回（可关闭）；ios 换 xcode27 打包。\n\n### What's Changed\n\n* Android 单栏预测性返回与设备圆角（v0.10.1） by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/212\n* fix(android): 修复回答横滑误返回，让预览从起手侧露出 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/218\n* 增加可切换的信息流性能模式，并记录 Android 8.1 实测 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/223\n* 修复 Windows 本地 Release 包冷启动时的 Sentry 模块缺失 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/220\n* 修复 Android 8 平板冷启动后无法恢复登录的问题 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/221\n* 修复 Android 8 登录恢复，优化正文加载与信息流滚动 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/222\n* 固定「最近发布」顶栏并简化翻页控件 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/224\n* 统一自绘顶栏返回按钮，补齐文章和游客预览的返回入口 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/225\n* 调整回答详情顶栏显隐，增加滚动条越界压缩效果 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/226\n* 支持整张底部面板下拉关闭，优化弹出动效 by @huamurui in https://github.com/huamurui/zhihu-minus-minus/pull/227\n\n\n**Full Changelog**: https://github.com/huamurui/zhihu-minus-minus/compare/v0.10.0...v0.10.1",
@@ -128,6 +138,16 @@
       "type": 4,
       "tintColor": "FFFFFF",
       "versions": [
+        {
+          "version": "1.6.1",
+          "versionDate": "2026-12-15T10:56:14.000Z",
+          "versionDescription": "A full Android system inside one app. No jailbreak, no JIT.",
+          "file": {
+            "key": "apps/twoyi/1.6.1/twoyi_1.6.1_979.ipa",
+            "size": 590353571,
+            "sha256": "d6ad5d7980b2eca855a3145839a8b7e801fd5656b790941e071f98612feb6584"
+          }
+        },
         {
           "version": "1.6.0",
           "versionDate": "2026-12-14T10:57:54.000Z",
