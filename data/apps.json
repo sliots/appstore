@@ -239,6 +239,16 @@
       "tintColor": "2D4553",
       "versions": [
         {
+          "version": "1.10.0",
+          "versionDate": "2026-12-18T15:58:14+00:00",
+          "versionDescription": "音悦 V1.10.0\n- 新增 洛雪自定义音源\n- 新增 设置多端同步\n- 新增 远程遥控与跨设备播放\n- 新增 DLNA 投放\n- 新增 融入式标题栏\n- 新增 宽屏分栏调节\n- 新增 歌名长按复制\n- 新增 Android 动态取色图标\n- 新增 Linux 龙芯 loong64 支持\n【实验性支持，可能存在大量问题】\n- 优化 Android 音频输出模式\n- 优化 Windows 音频输出兼容性\n- 优化 云端取链逻辑，支持云解析试听\n- 优化 「我的」搜索与歌单排序\n- 优化 字体选择器\n- 优化 MCP 控制接口\n- 优化 歌词渲染性能与部分 UI 效果\n- 优化 纯音乐歌词展示\n- 修复 无障碍相关闪退问题\n- 修复 Linux 偶现启动崩溃与双屏缩放异常\n- 修复 macOS 最小化到托盘误退出\n- 修复 其他已知问题\n\n感谢 @Smilewei114514 贡献代码\n#更新\n@YinYueDLC",
+          "file": {
+            "key": "apps/yinyue/1.10.0/YinYue-1.10.0+201-ios-arm64-unsigned.ipa",
+            "size": 22044713,
+            "sha256": "488664dc74702348b98b8b228d8cdb51fe6e56d11f4e547a152531248f0cb175"
+          }
+        },
+        {
           "version": "1.9.2",
           "versionDate": "2026-12-14T00:08:39+00:00",
           "versionDescription": "音悦 V1.9.2\n- 新增 启动失败时展示错误页\n- 优化 播放页按钮布局\n- 优化 迷你播放窗口样式\n- 优化 macOS 改用 DMG 安装包\n- 修复 封面取色异常\n- 修复 已知问题\n\n注：\n此版本已移除旧入口 music_downloader，请改用 YinYue\n\n【如果您没有特殊需求，请使用 x64 结尾的 Windows 版 以及 arm64-v8a 结尾的 Android 版】\n#更新\n@YinYueDLC",
